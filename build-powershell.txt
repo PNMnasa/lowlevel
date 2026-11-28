@@ -1,0 +1,1 @@
+g++ main.cpp -o main -O3 -luser32 -lvulkan-1;if($?){./main}
