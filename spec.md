@@ -4,7 +4,7 @@
 
 `VulkanRaiiApp` is a Windows-only C++20 demo that opens a Win32 window and clears it to an animated color using Vulkan. All Vulkan objects are owned through `vk::raii` wrappers, so correctness of ownership and setup/teardown order is a primary goal of the project.
 
-The program is effectively one translation unit: `main.cpp` includes `app.hpp` (RAII state structs) and `tools.hpp` (benchmark helpers).
+The program is effectively one translation unit: `main.cpp` includes `app.hpp` (RAII state structs), `tools.hpp` (benchmark helpers), and `windows.hpp` (header-only C++ Win32 window wrapper).
 
 ## 2. Goals and non-goals
 
@@ -27,7 +27,7 @@ The program is effectively one translation unit: `main.cpp` includes `app.hpp` (
 ## 3. Platform and toolchain
 
 - Windows is required by design. `CMakeLists.txt` fails with `FATAL_ERROR` on non-Win32.
-- Required compile definitions: `VK_USE_PLATFORM_WIN32_KHR`, `NOMINMAX`, `WIN32_LEAN_AND_MEAN`. `main.cpp` also defines `VK_USE_PLATFORM_WIN32_KHR` itself when absent, so the direct `g++` path needs no `-D`.
+- Required compile definitions: `VK_USE_PLATFORM_WIN32_KHR`, `NOMINMAX`, `WIN32_LEAN_AND_MEAN`. `main.cpp` defines `VK_USE_PLATFORM_WIN32_KHR` itself when absent, and `windows.hpp` defines `NOMINMAX` / `WIN32_LEAN_AND_MEAN` before `<Windows.h>`, so the direct `g++` path needs no `-D`.
 - Toolchain in use: MSYS2 UCRT64 (`C:/msys64/ucrt64/bin/g++`, CMake and Ninja from the same environment). Vulkan headers and `libvulkan-1.dll.a` come from UCRT64; no standalone Vulkan SDK is required.
 - Language level: C++20, extensions off.
 
@@ -39,10 +39,13 @@ The program is effectively one translation unit: `main.cpp` includes `app.hpp` (
 - `SwapchainResources` — holds `extent`, `swapchain`, raw `images`, and RAII `imageViews`.
 - `FrameSync` — holds `commandPool`, one primary `commandBuffers` entry, `imageAvailable`, `renderFinished`, and `inFlightFence` (created signaled).
 
-### 4.2 Win32 window (`main.cpp`)
+### 4.2 Win32 window (`windows.hpp`)
 
-- Registers class `MainWindowClass`, creates a `WS_OVERLAPPEDWINDOW | WS_VISIBLE` window titled `Vulkan RAII Window`, default size 640x360.
-- `WndProc` handles `WM_DESTROY` by calling `PostQuitMessage(0)`; all other messages go to `DefWindowProcA`.
+Header-only `win32` wrapper: `WindowDesc` (title, class name, size, styles), `Window` (RAII owner of `HWND` with move semantics), `Size2D`, and `sleep()`. `main.cpp` builds a `WindowDesc` with `MainWindowClass`, `Vulkan RAII Window`, and 640x360; `Window::instance()` / `Window::handle()` supply the values for the Vulkan Win32 surface.
+
+- `Window` registers the class only if `GetClassInfoA` does not find it, then calls `CreateWindowExA` with the configured styles; the `Window` pointer is passed as `lpCreateParams`.
+- The static `wndProc` stores that pointer in `GWLP_USERDATA` on `WM_NCCREATE`, calls `PostQuitMessage(0)` on `WM_DESTROY`, and forwards everything else to `DefWindowProcA`. `release()` clears `GWLP_USERDATA` before `DestroyWindow`, so normal destruction does not post a second quit.
+- `pollEvents()` pumps messages and returns `false` on `WM_QUIT`; `clientSize()` / `isMinimized()` expose the client area state.
 - Startup failure to register the class or create the window throws `std::runtime_error` with Vietnamese messages (`"Không thể đăng ký Win32 Window Class!"`, `"Không thể tạo cửa sổ Win32!"`).
 
 ### 4.3 Vulkan setup sequence (`runApp()`)
@@ -62,8 +65,8 @@ The program is effectively one translation unit: `main.cpp` includes `app.hpp` (
 
 ### 4.4 Frame loop (`renderFrame()`)
 
-1. Wait on `inFlightFence` (infinite timeout), then reset it.
-2. `acquireNextImage(UINT64_MAX, imageAvailable, nullptr)`. If the result is `eErrorOutOfDateKHR`, return early for that frame.
+1. Wait on `inFlightFence` (infinite timeout) and require `eSuccess`, then reset it.
+2. `acquireNextImage(UINT64_MAX, imageAvailable, nullptr)`. Return early on `eErrorOutOfDateKHR`; accept `eSuccess` / `eSuboptimalKHR`; throw on any other result.
 3. Reset and begin the command buffer.
 4. `pipelineBarrier2`: `eUndefined` → `eColorAttachmentOptimal`, with `eColorAttachmentWrite` as destination access.
 5. `beginRendering` / `endRendering` over the swapchain image view, `eClear` / `eStore`, clear color:
@@ -71,9 +74,9 @@ The program is effectively one translation unit: `main.cpp` includes `app.hpp` (
    - G = `0.25f`, B = `0.45f`, A = `1.0f`
 6. `pipelineBarrier2`: `eColorAttachmentOptimal` → `ePresentSrcKHR`.
 7. Submit: wait on `imageAvailable` at `eColorAttachmentOutput`, signal `renderFinished`, signal `inFlightFence`.
-8. `presentKHR` waiting on `renderFinished`.
+8. `presentKHR` waiting on `renderFinished`. Return early on `eErrorOutOfDateKHR`; accept `eSuccess` / `eSuboptimalKHR`; throw on any other result.
 
-The outer loop in `runApp()` pumps Win32 messages with `PeekMessageA`, exits on `WM_QUIT`, skips a frame with `Sleep(10)` when the client area is empty, computes elapsed seconds from `std::chrono::steady_clock` relative to startup, and calls `device.waitIdle()` before returning.
+The outer loop in `runApp()` runs while `window.pollEvents()` is true, skips a frame with `win32::sleep(10)` when `window.isMinimized()` reports an empty/iconic client area, computes elapsed seconds from `std::chrono::steady_clock` relative to startup, and calls `device.waitIdle()` before the `Window` is destroyed on return.
 
 ## 5. Error handling
 
@@ -100,9 +103,9 @@ CMake details: target `VulkanRaiiApp` contains only `main.cpp`; it links `Vulkan
 
 ## 7. Repository notes
 
-- `win32_window.hpp/.cpp`, `time.hpp`, `type.hpp`, and `math/*` are unused experiments; they are not compiled and not included by `main.cpp`.
+- `windows.hpp` is the active window wrapper; it is header-only and needs no CMake source entry. `win32.hpp` (message constants) and `win32_window.hpp/.cpp`, `time.hpp`, `math/*` are unused experiments; they are not compiled and not included by `main.cpp`.
 - `win32_window.cpp` does not compile against its current header (it references `WindowDesc` and a `className_` member from an older API). Do not add it to the build without reconciling the header first.
-- `type.hpp` (integer/float aliases) is consumed by `win32.hpp`; `win32.hpp` provides `win32::windowMessage` constants and is included by `main.cpp`.
+- `type.hpp` (integer/float aliases) is consumed by `win32.hpp` and `windows.hpp`; `main.cpp` no longer includes `win32.hpp`.
 - Code style rules (pointer/optional preference, include grouping, naming, magic numbers, `vk::True`) live in `a.md`.
 
 ## 8. Verification criteria

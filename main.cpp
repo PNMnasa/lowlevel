@@ -2,77 +2,33 @@
 #define VK_USE_PLATFORM_WIN32_KHR
 #endif
 
+#include <array>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <iostream>
-#include <windows.h>
+#include <limits>
+#include <optional>
+
 #include <vulkan/vulkan.hpp>
 #include <vulkan/vulkan_win32.h>
 #include <vulkan/vulkan_raii.hpp>
-#include <optional>
-#include <cmath>
-#include <limits>
-
 
 // function measureOpsPerSecond
 #include "tools.hpp"
-#include "win32.hpp"
 
-// struct VulkanContext
 // struct SwapchainResources
 // struct FrameSync
 #include "app.hpp"
 
+// class Window
+// struct WindowDesc
+#include "windows.hpp"
 
 
 
-LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
-    if (msg == win32::windowMessage::DESTROY) {
-        PostQuitMessage(0);
-        return 0;
-    }
-    return DefWindowProcA(hwnd, msg, wParam, lParam);
-}
-
-HWND createWindow(HINSTANCE hInst, uint32_t width, uint32_t height) {
-    LPCSTR className = "MainWindowClass";
-
-    WNDCLASSA wc{};
-    wc.lpfnWndProc   = WndProc;
-    wc.hInstance     = hInst;
-    wc.lpszClassName = className;
-    wc.hCursor       = LoadCursorA(nullptr, IDC_ARROW);
-    wc.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_WINDOW + 1);
-
-    if (!RegisterClassA(&wc)) {
-        throw std::runtime_error("Không thể đăng ký Win32 Window Class!");
-    }
-
-    HWND hwnd = CreateWindowExA(
-        0,
-        className,
-        "Vulkan RAII Window",
-        WS_OVERLAPPEDWINDOW | WS_VISIBLE,
-        CW_USEDEFAULT,
-        CW_USEDEFAULT,
-        static_cast<int>(width),
-        static_cast<int>(height),
-        nullptr,
-        nullptr,
-        hInst,
-        nullptr
-    );
-
-    if (!hwnd) {
-        throw std::runtime_error("Không thể tạo cửa sổ Win32!");
-    }
-
-    return hwnd;
-}
 
 vk::raii::Instance createInstance(const vk::raii::Context& context) {
-    uint32_t supportedApiVersion = context.enumerateInstanceVersion();
-
     vk::ApplicationInfo appInfo{};
     appInfo.pApplicationName   = "My Vulkan App";
     appInfo.applicationVersion = vk::makeApiVersion(1, 0, 0, 0);
@@ -255,12 +211,18 @@ void renderFrame(
     FrameSync& sync,
     float elapsedSeconds
 ) {
-    device.waitForFences({*sync.inFlightFence}, vk::True, UINT64_MAX);
+    const vk::Result waitResult = device.waitForFences({*sync.inFlightFence}, vk::True, UINT64_MAX);
+    if (waitResult != vk::Result::eSuccess) {
+        throw std::runtime_error("Không thể chờ fence của frame!");
+    }
     device.resetFences({*sync.inFlightFence});
 
     auto [acqResult, imageIndex] = sc.swapchain.acquireNextImage(UINT64_MAX, *sync.imageAvailable, nullptr);
     if (acqResult == vk::Result::eErrorOutOfDateKHR) {
         return;
+    }
+    if (acqResult != vk::Result::eSuccess && acqResult != vk::Result::eSuboptimalKHR) {
+        throw std::runtime_error("Không thể lấy image từ swapchain!");
     }
 
     vk::raii::CommandBuffer& cmd = sync.commandBuffers.front();
@@ -338,15 +300,27 @@ void renderFrame(
     presentInfo.pSwapchains        = &(*sc.swapchain);
     presentInfo.pImageIndices      = &imageIndex;
 
-    queue.presentKHR(presentInfo);
+    const vk::Result presentResult = queue.presentKHR(presentInfo);
+    if (presentResult == vk::Result::eErrorOutOfDateKHR) {
+        return;
+    }
+    if (presentResult != vk::Result::eSuccess && presentResult != vk::Result::eSuboptimalKHR) {
+        throw std::runtime_error("Không thể present swapchain!");
+    }
 }
 
 void runApp() {
-    HINSTANCE hInst = GetModuleHandleA(nullptr);
     constexpr uint32_t width = 640;
     constexpr uint32_t height = 360;
 
-    HWND hwnd = createWindow(hInst, width, height);
+    win32::Window window(win32::WindowDesc{
+        .title = "Vulkan RAII Window",
+        .className = "MainWindowClass",
+        .width = width,
+        .height = height
+    });
+    const HINSTANCE hInst = window.instance();
+    const HWND hwnd = window.handle();
 
     vk::raii::Context context;
     vk::raii::Instance instance = createInstance(context);
@@ -362,29 +336,11 @@ void runApp() {
     SwapchainResources swapchainRes = createSwapchainAndViews(physicalDevice, device, surface, width, height);
     FrameSync frameSync = createFrameSync(device, queueFamilyIndex);
 
-    bool running = true;
     const auto t0 = std::chrono::steady_clock::now();
 
-    while (running) {
-        MSG msg{};
-        while (PeekMessageA(&msg, nullptr, 0, 0, PM_REMOVE)) {
-            if (msg.message == WM_QUIT) {
-                running = false;
-                break;
-            }
-            TranslateMessage(&msg);
-            DispatchMessageA(&msg);
-        }
-        if (!running) {
-            break;
-        }
-
-        RECT rect{};
-        GetClientRect(hwnd, &rect);
-        const LONG winW = rect.right - rect.left;
-        const LONG winH = rect.bottom - rect.top;
-        if (winW <= 0 || winH <= 0) {
-            Sleep(10);
+    while (window.pollEvents()) {
+        if (window.isMinimized()) {
+            win32::sleep(10);
             continue;
         }
 
