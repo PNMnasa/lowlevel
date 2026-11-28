@@ -103,8 +103,7 @@ CMake details: target `VulkanRaiiApp` contains only `main.cpp`; it links `Vulkan
 
 ## 7. Repository notes
 
-- `windows.hpp` is the active window wrapper; it is header-only and needs no CMake source entry. `win32.hpp` (message constants) and `win32_window.hpp/.cpp`, `time.hpp`, `math/*` are unused experiments; they are not compiled and not included by `main.cpp`.
-- `win32_window.cpp` does not compile against its current header (it references `WindowDesc` and a `className_` member from an older API). Do not add it to the build without reconciling the header first.
+- `windows.hpp` is the active window wrapper; it is header-only and needs no CMake source entry. `win32.hpp` (message constants), `time.hpp`, and `math/*` are unused experiments; they are not compiled and not included by `main.cpp`.
 - `type.hpp` (integer/float aliases) is consumed by `win32.hpp` and `windows.hpp`; `main.cpp` no longer includes `win32.hpp`.
 - Code style rules (pointer/optional preference, include grouping, naming, magic numbers, `vk::True`) live in `a.md`.
 

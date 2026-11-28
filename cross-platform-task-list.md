@@ -58,7 +58,8 @@ Scope: port the existing `VulkanRaiiApp` demo to all three desktop platforms usi
 ## 7. Cleanup and docs
 
 - [ ] Update `spec.md`, `a.md`, `AGENTS.md`, and build instructions for all three OSes.
-- [ ] Decide what to do with the stale `win32_window.hpp`/`.cpp`, `win32.hpp`, `time.hpp`, and `math/*` experiments — delete, archive, or leave.
+- [x] Removed the stale `win32_window.hpp`/`.cpp` (broken `.cpp` and symbol collision with `windows.hpp`).
+- [ ] Decide what to do with the remaining `win32.hpp`, `time.hpp`, and `math/*` experiments — delete, archive, or leave.
 - [ ] Rename `windows.hpp` to the platform-neutral location as part of step 2.
 
 ## Suggested order

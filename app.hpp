@@ -1,3 +1,5 @@
+#pragma once
+
 struct VulkanContext {
     vk::raii::Context context;
     vk::raii::Instance instance;
