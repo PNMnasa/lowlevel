@@ -27,7 +27,7 @@ The program is effectively one translation unit: `main.cpp` includes `app.hpp` (
 ## 3. Platform and toolchain
 
 - Windows is required by design. `CMakeLists.txt` fails with `FATAL_ERROR` on non-Win32.
-- Required compile definitions: `VK_USE_PLATFORM_WIN32_KHR`, `NOMINMAX`, `WIN32_LEAN_AND_MEAN`. `main.cpp` defines `VK_USE_PLATFORM_WIN32_KHR` itself when absent, and `windows.hpp` defines `NOMINMAX` / `WIN32_LEAN_AND_MEAN` before `<Windows.h>`, so the direct `g++` path needs no `-D`.
+- Required compile definitions: `VK_USE_PLATFORM_WIN32_KHR`, `NOMINMAX`, `WIN32_LEAN_AND_MEAN`. They belong to the build configuration (CMake `target_compile_definitions`, or `-D` flags in `build-powershell.txt`), never to preprocessor `#define` in source files.
 - Toolchain in use: MSYS2 UCRT64 (`C:/msys64/ucrt64/bin/g++`, CMake and Ninja from the same environment). Vulkan headers and `libvulkan-1.dll.a` come from UCRT64; no standalone Vulkan SDK is required.
 - Language level: C++20, extensions off.
 
@@ -87,7 +87,7 @@ The outer loop in `runApp()` runs while `window.pollEvents()` is true, skips a f
 Quick path (from the repo root, PowerShell):
 
 ```powershell
-g++ main.cpp -o main -O3 -luser32 -lvulkan-1; if ($?) { ./main }
+g++ main.cpp -o main -O3 -DVK_USE_PLATFORM_WIN32_KHR -DNOMINMAX -DWIN32_LEAN_AND_MEAN -luser32 -lvulkan-1; if ($?) { ./main }
 ```
 
 CMake/Ninja path (build directory is already configured as Debug):

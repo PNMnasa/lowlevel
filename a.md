@@ -26,6 +26,6 @@
 - Include fixed-width integer/float aliases from `type.hpp` rather than redefining them locally.
 - Headers use `#pragma once` as their include guard (`type.hpp`, `win32.hpp`, `windows.hpp`).
 - Use angle brackets for standard/third-party headers (`<vulkan/vulkan.hpp>`, `<Windows.h>`) and quotes for local headers (`"app.hpp"`, `"win32.hpp"`).
-- Define `VK_USE_PLATFORM_WIN32_KHR` before the Vulkan includes when a translation unit needs it and the build does not already provide it.
+- Supply compile definitions (`VK_USE_PLATFORM_WIN32_KHR`, `NOMINMAX`, `WIN32_LEAN_AND_MEAN`) through the build configuration, not with `#define` in source.
 - Prefer `vk::True` / `vk::False` over `VK_TRUE` / `VK_FALSE`; use plain `bool` for application logic.
 - Comments and exception messages are in Vietnamese — match that style when editing existing files.

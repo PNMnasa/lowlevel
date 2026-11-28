@@ -1,1 +1,1 @@
-g++ main.cpp -o main -O3 -luser32 -lvulkan-1;if($?){./main}
+g++ main.cpp -o main -O3 -DVK_USE_PLATFORM_WIN32_KHR -DNOMINMAX -DWIN32_LEAN_AND_MEAN -luser32 -lvulkan-1;if($?){./main}
