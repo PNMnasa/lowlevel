@@ -109,7 +109,7 @@ CMake details: target `VulkanRaiiApp` contains only `main.cpp`; it links `Vulkan
 
 ## 8. Verification criteria
 
-Manual verification only; there is no test target or CI.
+Manual runtime verification only; there is no test target. CI (`.github/workflows/ci.yml`) builds on Windows with MSYS2 UCRT64 (CMake/Ninja and the direct g++ path) but does not run the GUI.
 
 1. Build succeeds with the direct `g++` command and with `cmake --build build`, without warnings under the enforced flags.
 2. Launching the app opens a 640x360 window that clears to an animated red channel while green/blue stay at 0.25/0.45.

@@ -53,7 +53,8 @@ Scope: port the existing `VulkanRaiiApp` demo to all three desktop platforms usi
 - [ ] Build on: UCRT64 g++ and MSVC (Windows), GCC and Clang with X11 headers (Linux), AppleClang with MoltenVK (macOS).
 - [ ] Smoke test each OS: window opens, animated clear color, clean close, no `[[nodiscard]]`/warning regressions.
 - [ ] Add validation layers in Debug builds; note the GUI loop blocks, so CI needs a timeout or a dedicated headless smoke target.
-- [ ] Optionally add GitHub Actions matrix (`windows-latest`, `ubuntu-latest`, `macos-latest`).
+- [x] Added Windows MSYS2 UCRT64 build CI (`.github/workflows/ci.yml`).
+- [ ] Extend the GitHub Actions matrix to `ubuntu-latest` and `macos-latest` after the port.
 
 ## 7. Cleanup and docs
 

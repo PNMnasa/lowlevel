@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-windows-ucrt64:
+    name: Windows / MSYS2 UCRT64 / GCC
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install MSYS2 UCRT64 toolchain
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-vulkan-headers
+            mingw-w64-ucrt-x86_64-vulkan-loader
+
+      # The GUI app blocks until WM_QUIT, so CI only builds it; it is not run.
+      - name: Configure (CMake + Ninja)
+        shell: msys2 {0}
+        run: cmake -S . -B build-ci -G Ninja -DCMAKE_BUILD_TYPE=Debug
+
+      - name: Build (CMake target)
+        shell: msys2 {0}
+        run: cmake --build build-ci
+
+      - name: Verify CMake output
+        shell: msys2 {0}
+        run: test -f build-ci/VulkanRaiiApp.exe
+
+      - name: Build (direct g++ path from build-powershell.txt)
+        shell: msys2 {0}
+        run: |
+          g++ main.cpp -o main -O3 \
+            -DVK_USE_PLATFORM_WIN32_KHR \
+            -DNOMINMAX \
+            -DWIN32_LEAN_AND_MEAN \
+            -Wall -Wextra -Wpedantic \
+            -luser32 -lvulkan-1
+          test -f main.exe

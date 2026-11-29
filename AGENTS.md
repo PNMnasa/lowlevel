@@ -1,7 +1,7 @@
 # AGENTS.md
 
 ## What this is
-Windows-only C++20 Vulkan RAII demo (`VulkanRaiiApp`). Effectively one translation unit: `main.cpp`, which includes `app.hpp` (RAII state structs), `tools.hpp` (benchmark helpers), and `windows.hpp` (header-only Win32 window wrapper). No tests, linter, CI, or package manager — "verification" means build + manually run the GUI app.
+Windows-only C++20 Vulkan RAII demo (`VulkanRaiiApp`). Effectively one translation unit: `main.cpp`, which includes `app.hpp` (RAII state structs), `tools.hpp` (benchmark helpers), and `windows.hpp` (header-only Win32 window wrapper). No tests, linter, or package manager; CI builds on Windows via `.github/workflows/ci.yml` — "verification" means build + manually run the GUI app.
 
 ## Toolchain / setup (non-obvious)
 - Windows is required by design: `CMakeLists.txt` issues `FATAL_ERROR` on non-Win32. Builds need `VK_USE_PLATFORM_WIN32_KHR`, `NOMINMAX`, `WIN32_LEAN_AND_MEAN`, supplied by the build (CMake `target_compile_definitions`, `-D` flags, and `.vscode/c_cpp_properties.json`), not defined in source.
