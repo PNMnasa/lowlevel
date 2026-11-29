@@ -3,7 +3,7 @@
 #include <chrono>
 #include <iostream>
 
-void measureOpsPerSecond() {
+inline void measureOpsPerSecond() {
     using clock = std::chrono::steady_clock;
 
     uint64_t operations = 0;
@@ -39,7 +39,7 @@ void measureOpsPerSecond() {
     std::cout << std::fixed << "Speed: " << (operations / elapsed_sec) << " ops/s\n";
 }
 
-void measureOpsPerSecond(void (*a)()) {
+inline void measureOpsPerSecond(void (*a)()) {
     using clock = std::chrono::steady_clock;
 
     uint64_t operations = 0;

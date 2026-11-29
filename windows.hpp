@@ -1,11 +1,11 @@
 #pragma once
 
-#include <Windows.h>
-
 #include <algorithm>
 #include <stdexcept>
 #include <string>
 #include <utility>
+
+#include <Windows.h>
 
 #include "type.hpp"
 

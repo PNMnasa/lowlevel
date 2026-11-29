@@ -10,19 +10,9 @@
 #include <vulkan/vulkan_win32.h>
 #include <vulkan/vulkan_raii.hpp>
 
-// function measureOpsPerSecond
 #include "tools.hpp"
-
-// struct SwapchainResources
-// struct FrameSync
 #include "app.hpp"
-
-// class Window
-// struct WindowDesc
 #include "windows.hpp"
-
-
-
 
 vk::raii::Instance createInstance(const vk::raii::Context& context) {
     vk::ApplicationInfo appInfo{};
@@ -57,7 +47,7 @@ std::pair<vk::raii::PhysicalDevice, uint32_t> pickPhysicalDeviceAndQueue(
         auto families = physDev.getQueueFamilyProperties();
         for (uint32_t i = 0; i < static_cast<uint32_t>(families.size()); ++i) {
             bool supportsGraphics = static_cast<bool>(families[i].queueFlags & vk::QueueFlagBits::eGraphics);
-            bool supportsPresent  = physDev.getSurfaceSupportKHR(i, *surface) == VK_TRUE;
+            bool supportsPresent  = physDev.getSurfaceSupportKHR(i, *surface) == vk::True;
             if (supportsGraphics && supportsPresent) {
                 return {std::move(physDev), i};
             }

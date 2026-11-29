@@ -1,4 +1,5 @@
 #pragma once
+
 #include <cstdint>
 
 #include <Windows.h>
@@ -12,5 +13,5 @@ inline constexpr u32 CREATE  = WM_CREATE;
 inline constexpr u32 DESTROY = WM_DESTROY;
 inline constexpr u32 MOVE    = WM_MOVE;
 inline constexpr u32 SIZE    = WM_SIZE;
-    
+
 } // namespace win32::windowMessage
